@@ -59,4 +59,4 @@ check goes in `gates.config.ts` (run by `kithtown gates`), never in a workflow.
 
 Squash-merge only, with conventional-commit titles and a scope (`feat(frames):`,
 `fix(obs):`, `docs:`), once `CI Success` is green. Once CI is green on main, `deploy.yml` (the shared
-Deploy from jrvs-works/ci) publishes vellumhud.com.
+Deploy from alxjrvs/ci) publishes vellumhud.com.
