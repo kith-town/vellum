@@ -2,7 +2,7 @@
 # app at /app/ (plus every released /app/vX.Y.Z/) and the Stream Deck plugin, as
 # static assets on the `vellum-web` Worker (wrangler.jsonc).
 #
-# It runs the shared Deploy from jrvs-works/ci: only main's green head ships,
+# It runs the shared Deploy from alxjrvs/ci: only main's green head ships,
 # one deploy at a time, and the Cloudflare credentials come from the
 # 1Password Environment kith-town-ci (kith-town org secret OP_SERVICE_ACCOUNT_TOKEN,
 # org variable OP_ENVIRONMENT_ID). There is no manual trigger: to redeploy, re-run
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   deploy:
-    uses: jrvs-works/ci/.github/workflows/deploy.yml@v1
+    uses: alxjrvs/ci/.github/workflows/deploy.yml@v1
     permissions:
       contents: write
       actions: write
