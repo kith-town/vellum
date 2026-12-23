@@ -1,4 +1,4 @@
-export { rollDuality } from './rollDuality';
+export { MODIFIER_RANGE, rollDuality } from './rollDuality';
 export type {
   DualityAdvantage,
   DualityOutcome,

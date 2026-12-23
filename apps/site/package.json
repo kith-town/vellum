@@ -16,7 +16,7 @@
     "@fontsource/barlow-condensed": "5",
     "@fontsource/ibm-plex-mono": "5",
     "@lit-labs/ssr": "4.1.0",
-    "@randsum/ui": "0.7.0",
+    "@randsum/ui": "0.8.0",
     "astro": "7.4.4",
     "kithtown": "2.21.0"
   }

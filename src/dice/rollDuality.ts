@@ -1,4 +1,5 @@
-import { roll } from '@randsum/games/daggerheart';
+import { type GameRollOptions, inputs, roll } from '@randsum/games/daggerheart';
+import { effectText } from '@randsum/ui/game-roll';
 
 /**
  * Daggerheart's Duality Dice: a d12 Hope die and a d12 Fear die rolled
@@ -13,8 +14,14 @@ export type DualityAdvantage = 'none' | 'advantage' | 'disadvantage';
 
 export type DualityOutcome = 'hope' | 'fear' | 'critical hope';
 
+/** The modifiers the engine accepts; it throws outside this range. */
+export const MODIFIER_RANGE = {
+  min: inputs.modifier.minimum,
+  max: inputs.modifier.maximum,
+} as const;
+
 export interface DualityRollInput {
-  /** Flat modifier added to the total (may be negative). */
+  /** Flat modifier added to the total (may be negative), within MODIFIER_RANGE. */
   readonly modifier?: number;
   /** Whether an Advantage or Disadvantage d6 is rolled alongside. */
   readonly advantage?: DualityAdvantage;
@@ -25,6 +32,10 @@ export interface DualityRoll {
   readonly total: number;
   /** Which duality die won — drives the fiction (gain Hope / GM gains Fear / crit). */
   readonly outcome: DualityOutcome;
+  /** What the player says, in the engine's words: "13 with Hope", "Critical Success!". */
+  readonly headline: string;
+  /** What the outcome changes, as a player reads it: "+1 Hope", "−1 Stress". */
+  readonly effects: readonly string[];
   /** The Hope d12 face. */
   readonly hope: number;
   /** The Fear d12 face. */
@@ -49,19 +60,33 @@ const OUTCOME = {
   critical_hope: 'critical hope',
 } as const satisfies Record<string, DualityOutcome>;
 
-export function rollDuality(input: DualityRollInput = {}): DualityRoll {
+/**
+ * Rolls the Duality Dice. `options.randomFn` replaces `Math.random` for every die,
+ * so a test can pass `createSeededRandom(seed)` from `@randsum/roller/random`.
+ */
+export function rollDuality(
+  input: DualityRollInput = {},
+  options: GameRollOptions = {}
+): DualityRoll {
   const modifier = input.modifier ?? 0;
   const rolledWith = input.advantage ?? 'none';
 
-  const { total, result, details } = roll({
-    modifier,
-    ...(rolledWith !== 'none' ? { rollingWith: ADVANTAGE_ARG[rolledWith] } : {}),
-  });
+  const { total, result, details, headline, effects } = roll(
+    {
+      modifier,
+      ...(rolledWith !== 'none' ? { rollingWith: ADVANTAGE_ARG[rolledWith] } : {}),
+    },
+    options
+  );
 
   const extra = details.extraDie;
   return {
     total,
     outcome: OUTCOME[result],
+    headline,
+    effects: Object.entries(effects).flatMap(([resource, change]) =>
+      change ? [effectText(resource, change)] : []
+    ),
     hope: details.hope.roll,
     fear: details.fear.roll,
     modifier: details.modifier,

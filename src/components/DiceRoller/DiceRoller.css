@@ -102,6 +102,12 @@
   font-weight: 700;
 }
 
+.dice-roller__log-effects {
+  font-size: var(--font-size-label);
+  color: var(--color-label);
+  white-space: nowrap;
+}
+
 .dice-roller__log-dice {
   display: inline-flex;
   align-items: center;
