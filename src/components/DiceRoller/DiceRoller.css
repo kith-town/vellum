@@ -103,12 +103,18 @@
 }
 
 .dice-roller__log-effects {
+  /* The one part of a row that gives way: on a crowded row (a critical with an
+     advantage die and a two-digit modifier) it ellipsizes before the dice do. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--font-size-label);
   color: var(--color-label);
   white-space: nowrap;
 }
 
 .dice-roller__log-dice {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
