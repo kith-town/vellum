@@ -4,12 +4,14 @@ import type { DualityRoll, DualityRollInput } from '../../dice';
 import { DiceRoller } from './DiceRoller';
 
 const rollDuality = vi.hoisted(() => vi.fn());
-vi.mock('../../dice', () => ({ rollDuality }));
+vi.mock('../../dice', () => ({ rollDuality, MODIFIER_RANGE: { min: -2, max: 2 } }));
 
 function result(over: Partial<DualityRoll>): DualityRoll {
   return {
     total: 10,
     outcome: 'hope',
+    headline: '10 with Hope',
+    effects: ['+1 Hope'],
     hope: 6,
     fear: 4,
     modifier: 0,
@@ -103,6 +105,34 @@ describe('DiceRoller', () => {
     render(<DiceRoller />);
     roll();
     expect(within(latestRow(), '.dice-roller__log-outcome')).toHaveTextContent('Critical!');
+  });
+
+  it('shows what the outcome changes beside it', () => {
+    rollDuality.mockReturnValue(
+      result({ outcome: 'critical hope', effects: ['+1 Hope', '−1 Stress'] })
+    );
+    render(<DiceRoller />);
+    roll();
+    expect(within(latestRow(), '.dice-roller__log-effects')).toHaveTextContent('+1 Hope −1 Stress');
+  });
+
+  it('omits the effects when the outcome changes nothing', () => {
+    rollDuality.mockReturnValue(result({ effects: [] }));
+    render(<DiceRoller />);
+    roll();
+    expect(within(latestRow(), '.dice-roller__log-effects')).toBeNull();
+  });
+
+  it('stops the modifier at the ends of the range the engine accepts', () => {
+    render(<DiceRoller />);
+    const up = screen.getByRole('button', { name: 'Increase modifier' });
+    const down = screen.getByRole('button', { name: 'Decrease modifier' });
+    for (let i = 0; i < 4; i++) fireEvent.click(up);
+    expect(screen.getByLabelText('Current modifier')).toHaveTextContent('+2');
+    expect(up).toBeDisabled();
+    for (let i = 0; i < 6; i++) fireEvent.click(down);
+    expect(screen.getByLabelText('Current modifier')).toHaveTextContent('-2');
+    expect(down).toBeDisabled();
   });
 
   it('omits the modifier chip in the breakdown when the modifier is zero', () => {

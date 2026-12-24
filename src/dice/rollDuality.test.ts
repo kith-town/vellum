@@ -1,117 +1,90 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { rollDuality } from './rollDuality';
+import { createSeededRandom } from '@randsum/roller/random';
+import { describe, expect, it } from 'vitest';
+import { MODIFIER_RANGE, rollDuality } from './rollDuality';
 
-const roll = vi.hoisted(() => vi.fn());
-vi.mock('@randsum/games/daggerheart', () => ({ roll }));
+// Seeds picked for their outcome with a zero modifier and no advantage die.
+const SEED = { hope: 19, fear: 14, critical: 10 } as const;
 
-function engineResult(over: {
-  total: number;
-  type: 'hope' | 'fear' | 'critical_hope';
-  hope: number;
-  fear: number;
-  modifier: number;
-  advantage?: number;
-}) {
-  return {
-    rolls: [],
-    total: over.total,
-    result: over.type,
-    details: {
-      hope: { roll: over.hope, amplified: false },
-      fear: { roll: over.fear, amplified: false },
-      modifier: over.modifier,
-      extraDie:
-        over.advantage === undefined
-          ? undefined
-          : {
-              advantageRoll: Math.max(over.advantage, 0),
-              disadvantageRoll: Math.max(-over.advantage, 0),
-            },
-    },
-  };
+function seeded(seed: number) {
+  return { randomFn: createSeededRandom(seed) };
 }
 
-afterEach(() => vi.clearAllMocks());
-
-describe('rollDuality — engine argument mapping', () => {
-  it('passes a zero modifier and no rollingWith when called with no input', () => {
-    roll.mockReturnValue(engineResult({ total: 10, type: 'hope', hope: 6, fear: 4, modifier: 0 }));
-    rollDuality();
-    expect(roll).toHaveBeenCalledWith({ modifier: 0 });
-  });
-
-  it('forwards the modifier and omits rollingWith when advantage is "none"', () => {
-    roll.mockReturnValue(engineResult({ total: 13, type: 'hope', hope: 8, fear: 3, modifier: 2 }));
-    rollDuality({ modifier: 2, advantage: 'none' });
-    expect(roll).toHaveBeenCalledWith({ modifier: 2 });
-  });
-
-  it('maps advantage to rollingWith: "Advantage"', () => {
-    roll.mockReturnValue(
-      engineResult({ total: 15, type: 'hope', hope: 7, fear: 5, modifier: 0, advantage: 3 })
-    );
-    rollDuality({ advantage: 'advantage' });
-    expect(roll).toHaveBeenCalledWith({ modifier: 0, rollingWith: 'Advantage' });
-  });
-
-  it('maps disadvantage to rollingWith: "Disadvantage"', () => {
-    roll.mockReturnValue(
-      engineResult({ total: 6, type: 'fear', hope: 4, fear: 5, modifier: 1, advantage: -4 })
-    );
-    rollDuality({ modifier: 1, advantage: 'disadvantage' });
-    expect(roll).toHaveBeenCalledWith({ modifier: 1, rollingWith: 'Disadvantage' });
-  });
-});
-
-describe('rollDuality — result normalization', () => {
-  it('flattens the engine result into a DualityRoll', () => {
-    roll.mockReturnValue(engineResult({ total: 15, type: 'hope', hope: 7, fear: 5, modifier: 3 }));
-    expect(rollDuality({ modifier: 3 })).toEqual({
-      total: 15,
+describe('rollDuality', () => {
+  it('flattens a Hope roll into a DualityRoll in the engine’s words', () => {
+    expect(rollDuality({}, seeded(SEED.hope))).toEqual({
+      total: 4,
       outcome: 'hope',
-      hope: 7,
-      fear: 5,
-      modifier: 3,
+      headline: '4 with Hope',
+      effects: ['+1 Hope'],
+      hope: 3,
+      fear: 1,
+      modifier: 0,
       advantageValue: undefined,
       rolledWith: 'none',
     });
   });
 
-  it('surfaces the signed advantage die when present', () => {
-    roll.mockReturnValue(
-      engineResult({ total: 12, type: 'fear', hope: 4, fear: 6, modifier: -1, advantage: -3 })
-    );
-    expect(rollDuality({ modifier: -1, advantage: 'disadvantage' })).toMatchObject({
-      advantageValue: -3,
-      rolledWith: 'disadvantage',
+  it('gives the GM a Fear on a Fear roll', () => {
+    expect(rollDuality({}, seeded(SEED.fear))).toMatchObject({
       outcome: 'fear',
+      headline: '10 with Fear',
+      effects: ['+1 Fear'],
     });
   });
-});
 
-describe('rollDuality — integration with the real engine', () => {
-  it('rolls valid duality dice with a coherent total across many samples', async () => {
-    vi.doUnmock('@randsum/games/daggerheart');
-    vi.resetModules();
-    const { rollDuality: realRoll } = await import('./rollDuality');
+  it('names matching dice a critical that gains Hope and clears Stress', () => {
+    const r = rollDuality({}, seeded(SEED.critical));
+    expect(r.hope).toBe(r.fear);
+    expect(r).toMatchObject({
+      outcome: 'critical hope',
+      headline: 'Critical Success!',
+      effects: ['+1 Hope', '−1 Stress'],
+    });
+  });
 
+  it('is repeatable for a given seed', () => {
+    const input = { modifier: 2, advantage: 'advantage' } as const;
+    expect(rollDuality(input, seeded(7))).toEqual(rollDuality(input, seeded(7)));
+  });
+
+  it('adds the modifier and a signed advantage or disadvantage d6 to the total', () => {
+    for (const advantage of ['advantage', 'disadvantage'] as const) {
+      const r = rollDuality({ modifier: -2, advantage }, seeded(3));
+      const d6 = r.advantageValue ?? 0;
+      expect(r.rolledWith).toBe(advantage);
+      expect(Math.abs(d6)).toBeGreaterThanOrEqual(1);
+      expect(Math.abs(d6)).toBeLessThanOrEqual(6);
+      expect(Math.sign(d6)).toBe(advantage === 'advantage' ? 1 : -1);
+      expect(r.total).toBe(r.hope + r.fear - 2 + d6);
+    }
+  });
+
+  it('rolls valid duality dice with a coherent total across many seeds', () => {
     for (let i = 0; i < 200; i++) {
       const modifier = (i % 7) - 3;
       const advantage = (['none', 'advantage', 'disadvantage'] as const)[i % 3];
-      const r = realRoll({ modifier, advantage });
+      const r = rollDuality({ modifier, advantage }, seeded(i));
 
       expect(r.hope).toBeGreaterThanOrEqual(1);
       expect(r.hope).toBeLessThanOrEqual(12);
       expect(r.fear).toBeGreaterThanOrEqual(1);
       expect(r.fear).toBeLessThanOrEqual(12);
-      expect(['hope', 'fear', 'critical hope']).toContain(r.outcome);
       expect(r.modifier).toBe(modifier);
-      expect(r.rolledWith).toBe(advantage);
-
-      const advSum = r.advantageValue ?? 0;
-      expect(r.total).toBe(r.hope + r.fear + modifier + advSum);
-      if (r.hope === r.fear) expect(r.outcome).toBe('critical hope');
+      expect(r.total).toBe(r.hope + r.fear + modifier + (r.advantageValue ?? 0));
+      expect(r.outcome).toBe(
+        r.hope === r.fear ? 'critical hope' : r.hope > r.fear ? 'hope' : 'fear'
+      );
       if (advantage === 'none') expect(r.advantageValue).toBeUndefined();
     }
+  });
+
+  it('rolls without a seed', () => {
+    expect(rollDuality().total).toBeGreaterThanOrEqual(2);
+  });
+
+  it('accepts the whole modifier range the engine allows', () => {
+    expect(rollDuality({ modifier: MODIFIER_RANGE.max }).modifier).toBe(MODIFIER_RANGE.max);
+    expect(rollDuality({ modifier: MODIFIER_RANGE.min }).modifier).toBe(MODIFIER_RANGE.min);
+    expect(() => rollDuality({ modifier: MODIFIER_RANGE.max + 1 })).toThrow();
   });
 });

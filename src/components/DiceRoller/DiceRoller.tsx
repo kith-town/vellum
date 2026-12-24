@@ -1,6 +1,6 @@
 import './DiceRoller.css';
 import { useState } from 'react';
-import { rollDuality, type DualityAdvantage, type DualityRoll } from '../../dice';
+import { MODIFIER_RANGE, rollDuality, type DualityAdvantage, type DualityRoll } from '../../dice';
 
 const ADVANTAGE_MODES: readonly { id: DualityAdvantage; label: string }[] = [
   { id: 'none', label: 'None' },
@@ -50,7 +50,8 @@ export function DiceRoller() {
                 type="button"
                 className="dice-roller__step"
                 aria-label="Decrease modifier"
-                onClick={() => setModifier((m) => m - 1)}
+                disabled={modifier <= MODIFIER_RANGE.min}
+                onClick={() => setModifier((m) => Math.max(m - 1, MODIFIER_RANGE.min))}
               >
                 −
               </button>
@@ -61,7 +62,8 @@ export function DiceRoller() {
                 type="button"
                 className="dice-roller__step"
                 aria-label="Increase modifier"
-                onClick={() => setModifier((m) => m + 1)}
+                disabled={modifier >= MODIFIER_RANGE.max}
+                onClick={() => setModifier((m) => Math.min(m + 1, MODIFIER_RANGE.max))}
               >
                 +
               </button>
@@ -117,6 +119,9 @@ export function DiceRoller() {
               >
                 <span className="dice-roller__log-total">{entry.total}</span>
                 <span className="dice-roller__log-outcome">{OUTCOME_LABEL[entry.outcome]}</span>
+                {entry.effects.length > 0 && (
+                  <span className="dice-roller__log-effects">{entry.effects.join(' ')}</span>
+                )}
                 <span className="dice-roller__log-dice">
                   <span data-kind="hope">{entry.hope}</span>
                   <span className="dice-roller__log-sep">/</span>
