@@ -194,7 +194,8 @@
 }
 
 .dice-roller__mod-value {
-  min-width: 2.5ch;
+  /* Room for "+100", so stepping never moves the buttons. */
+  min-width: 4ch;
   text-align: center;
   font-family: var(--font-family-display);
   font-size: var(--font-size-heading);
