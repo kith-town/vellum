@@ -30,8 +30,8 @@ is stable enough to promise. See [`docs/RELEASE-STRATEGY.md`](docs/RELEASE-STRAT
 
 - **Dice roller says what a roll changes.** Each roll in the history shows what its outcome
   gives, in RANDSUM's wording: `+1 Hope`, `+1 Fear`, or `+1 Hope −1 Stress` on a critical.
-  The modifier now stops at ±30, the range the Daggerheart roll accepts, instead of a roll
-  past it doing nothing. Dice come from `@randsum/games` 6.1.0 and `@randsum/ui` 0.8.0.
+  The modifier goes up to ±100, the range the Daggerheart roll accepts, instead of a roll
+  past it doing nothing. Dice come from `@randsum/games` 7.1.0 and `@randsum/ui` 0.9.1.
 - vellumhud.com's footer takes the Kith.town kit's releases as they ship, through the single `kithtown` package (2.12.0); the Kith.town stamp now shows the kit's current mark.
 - **Baseline response headers.** Every vellumhud.com page now sends the Kith.town
   baseline (HSTS, `nosniff`, `X-Frame-Options: DENY`, a referrer policy and a
