@@ -28,16 +28,17 @@ layout and `docs/` the product and architecture docs (`docs/architecture.md`,
 ```bash
 bun install          # also installs the pre-commit hook (Biome on staged files + typecheck)
 bun run dev          # the app on the Vite dev server
-bun run check        # every gate in gates.config.ts: lint, format, typecheck, test, build, deck, site
-bun run check --fast # lint, format, typecheck
-bun run test         # vitest with coverage
+bun run check --fast # the gates that need no build or tests
+bun run check        # every gate, browser specs included: CI's job, not a local step
+bunx vitest run <file>  # just the tests you touched
+bun run test         # every vitest suite, with coverage thresholds
 bun run build        # tsc, vite build, then the OBS bundle check
 bun run site:build   # vellumhud.com (apps/site, Astro + Starlight)
 bun run deck:build   # the Stream Deck plugin (apps/streamdeck)
 ```
 
-CI (`.github/workflows/ci.yml`) runs `bun run check`; `CI Success` is the one gate. A new
-check goes in `gates.config.ts` (run by `kithtown gates`), never in a workflow.
+A new gate goes in `gates.config.ts` (run by `kithtown gates`), which `check` and CI both read,
+never in a workflow.
 
 ## Conventions
 
@@ -53,10 +54,23 @@ check goes in `gates.config.ts` (run by `kithtown gates`), never in a workflow.
 - `.mcp.json` declares one server, `obs`: a local stdio server that drives OBS on the
   streaming machine over obs-websocket. It is the one stdio exception to the JRVS.works
   rule of hosted connectors over local MCP. Read `docs/obs-mcp.md` before enabling it.
-- Review runs on the owner's machine with `/code-review`, never on a model token in CI.
+
+## Before you push
+
+1. Run `bun run check --fast` (there is no push hook) and the tests your change touches. CI runs
+   the whole suite and the browser specs, so don't run those here except one spec you are fixing.
+2. Once, when the change is finished: `/code-review low` for a small change, `/code-review medium`
+   for the rest, never higher unless Jrvs asks. Fix what it finds.
+3. `bun review-stamp stamp pass`. CI's Review check fails any commit without a passing stamp for its
+   exact diff, so a later edit needs a new review and stamp. Never stamp without the review. The
+   stamp refuses merge commits: rebase onto `main`, never merge it in.
 
 ## Merging
 
-Squash-merge only, with conventional-commit titles and a scope (`feat(frames):`,
-`fix(obs):`, `docs:`), once `CI Success` is green. Once CI is green on main, `deploy.yml` (the shared
-Deploy from alxjrvs/ci) publishes vellumhud.com.
+One pull request per ask, related changes together, never a stack unless Jrvs asks for one. Open it
+ready for review, not as a draft, turn on auto-merge (squash) and stop: come back only for a failed
+check or a conflict. Leave auto-merge off only when Jrvs says to hold it or a finding is unfixed.
+
+`main` requires the shared checks from [alxjrvs/ci](https://github.com/alxjrvs/ci): Test, Audit and
+Review. Titles are conventional commits with a scope (`feat(frames):`, `fix(obs):`, `docs:`). Once CI
+is green on `main`, `deploy.yml` publishes vellumhud.com.
